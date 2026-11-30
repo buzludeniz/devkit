@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createProgram } from "../commander.js";
 import { buildChangelog, parseCommitSubject, releaseChangelogCommand } from "./release.js";
 
 describe("parseCommitSubject", () => {
@@ -137,6 +138,18 @@ describe("devkit release:changelog --dry-run", () => {
 
     expect(stdout).toBe(`Wrote 2 commits to ${changelog}`);
     await expect(readFile(changelog, "utf8")).resolves.toContain("## Unreleased");
+  });
+
+  it("uses --version as the heading when run through the devkit program", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const program = createProgram().exitOverride();
+    program.configureOutput({ writeOut: (text) => console.log(text.trimEnd()) });
+
+    await program.parseAsync(["node", "devkit", "release:changelog", "--version", "1.2.0"]);
+
+    const stdout = logSpy.mock.calls.map((call) => call.join(" ")).join("\n");
+    expect(stdout).toMatch(/^## 1\.2\.0$/m);
+    expect(stdout).toContain("**cli:** add dry run");
   });
 
   it("prints the changelog unchanged when --dry-run is used without --output", async () => {

@@ -31,9 +31,9 @@ devkit --help
 ```bash
 devkit hello
 devkit version
-devkit init my-service --template node-app
+devkit init --name my-service --dir my-service --template node-app
 devkit git status
-devkit analyze src
+devkit analyze packages/cli/src/index.ts
 ```
 
 ## Repository layout

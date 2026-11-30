@@ -23,7 +23,11 @@ export function createProgram(): Command {
   program
     .name("devkit")
     .description("Developer productivity CLI")
-    .version(version, "-v, --version", "output the version number");
+    .version(version, "-v, --version", "output the version number")
+    // Root options only apply before the subcommand name, so subcommands can
+    // reuse option names: `release:changelog --version 1.2.0` sets the heading
+    // instead of printing the devkit version.
+    .enablePositionalOptions();
 
   program.addCommand(helloCommand());
   program.addCommand(versionCommand());

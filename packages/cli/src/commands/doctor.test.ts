@@ -3,7 +3,7 @@ import { type DoctorRunner, doctorCommand, runDoctor } from "./doctor.js";
 
 describe("runDoctor", () => {
   const passingRunner: DoctorRunner = {
-    getNodeVersion: () => "v20.18.0",
+    getNodeVersion: () => "v22.12.0",
     checkPnpm: async () => "9.1.0",
     checkGit: async () => "git version 2.45.0",
     checkGitRepo: async () => true,
@@ -13,21 +13,29 @@ describe("runDoctor", () => {
     const checks = await runDoctor(passingRunner, "/fake/repo");
     expect(checks).toHaveLength(4);
     expect(checks.every((c) => c.ok)).toBe(true);
-    expect(checks.find((c) => c.name === "node")?.detail).toBe("v20.18.0");
+    expect(checks.find((c) => c.name === "node")?.detail).toBe("v22.12.0");
     expect(checks.find((c) => c.name === "pnpm")?.detail).toBe("9.1.0");
     expect(checks.find((c) => c.name === "git")?.detail).toBe("git version 2.45.0");
     expect(checks.find((c) => c.name === "git-repo")?.detail).toBe("inside a git repository");
   });
 
-  it("fails when Node is older than 20", async () => {
-    const oldNodeRunner: DoctorRunner = {
-      ...passingRunner,
-      getNodeVersion: () => "v18.19.0",
-    };
-    const checks = await runDoctor(oldNodeRunner);
-    const nodeCheck = checks.find((c) => c.name === "node");
-    expect(nodeCheck?.ok).toBe(false);
-    expect(nodeCheck?.detail).toContain("requires >= 20");
+  it.each(["v18.19.0", "v20.18.0", "v22.11.0"])(
+    "fails when Node %s is older than the 22.12.0 the CLI requires",
+    async (version) => {
+      const oldNodeRunner: DoctorRunner = {
+        ...passingRunner,
+        getNodeVersion: () => version,
+      };
+      const checks = await runDoctor(oldNodeRunner);
+      const nodeCheck = checks.find((c) => c.name === "node");
+      expect(nodeCheck?.ok).toBe(false);
+      expect(nodeCheck?.detail).toBe(`${version} (requires >= 22.12.0)`);
+    },
+  );
+
+  it.each(["v22.12.0", "v22.20.1", "v24.0.0", "v26.13.1"])("passes Node %s", async (version) => {
+    const checks = await runDoctor({ ...passingRunner, getNodeVersion: () => version });
+    expect(checks.find((c) => c.name === "node")?.ok).toBe(true);
   });
 
   it("fails when pnpm throws / is not found", async () => {
@@ -71,7 +79,7 @@ describe("doctorCommand", () => {
   it("outputs JSON with checks array when --json is passed", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const passingRunner: DoctorRunner = {
-      getNodeVersion: () => "v22.0.0",
+      getNodeVersion: () => "v22.12.0",
       checkPnpm: async () => "9.0.0",
       checkGit: async () => "git version 2.40.0",
       checkGitRepo: async () => true,

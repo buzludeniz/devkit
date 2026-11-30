@@ -4,6 +4,10 @@ import { Command } from "commander";
 
 const execFileAsync = promisify(execFile);
 
+// Keep in step with `engines.node` in packages/cli/package.json.
+const MIN_NODE_MAJOR = 22;
+const MIN_NODE_MINOR = 12;
+
 export interface DoctorCheck {
   name: string;
   ok: boolean;
@@ -43,14 +47,17 @@ export async function runDoctor(
 ): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
 
-  // 1. Node.js >= 20
+  // 1. Node.js at or above the minimum in the CLI's `engines` field.
   const nodeVer = runner.getNodeVersion();
-  const major = Number.parseInt(nodeVer.replace(/^v/, "").split(".")[0], 10);
-  const nodeOk = major >= 20;
+  const [major = 0, minor = 0] = nodeVer
+    .replace(/^v/, "")
+    .split(".")
+    .map((part) => Number.parseInt(part, 10));
+  const nodeOk = major > MIN_NODE_MAJOR || (major === MIN_NODE_MAJOR && minor >= MIN_NODE_MINOR);
   checks.push({
     name: "node",
     ok: nodeOk,
-    detail: nodeOk ? nodeVer : `${nodeVer} (requires >= 20)`,
+    detail: nodeOk ? nodeVer : `${nodeVer} (requires >= ${MIN_NODE_MAJOR}.${MIN_NODE_MINOR}.0)`,
   });
 
   // 2. pnpm on PATH

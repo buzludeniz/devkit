@@ -68,6 +68,25 @@ describe("GitHub Actions workflows", () => {
     expect(smoke).toBeGreaterThan(build);
   });
 
+  it("smoke-tests the packed tarballs on the oldest supported Node and the current LTS", async () => {
+    const workflows = await loadWorkflows();
+    const ci = workflows.find((workflow) => workflow.file === "ci.yml");
+    const jobs = ci?.document.jobs as Record<string, unknown> | undefined;
+    const packed = JSON.stringify(jobs?.packed);
+
+    // The oldest Node in the matrix follows the CLI's engines field.
+    const cli = JSON.parse(
+      await readFile(new URL("../packages/cli/package.json", import.meta.url), "utf8"),
+    ) as { engines: { node: string } };
+    const floor = /^>=(\d+\.\d+)\.0$/.exec(cli.engines.node)?.[1];
+    expect(floor).toBeDefined();
+    expect(packed).toContain(`"${floor}.x"`);
+
+    expect(packed).toContain('"node":["22.12.x",24]');
+    expect(packed).toContain("pnpm smoke:packed");
+    expect(packed).not.toContain("secrets.");
+  });
+
   it("publishes with Changesets when main moves", async () => {
     const workflows = await loadWorkflows();
     const release = workflows.find((workflow) => workflow.file === "release.yml");
