@@ -36,7 +36,7 @@ describe("getGitStatus", () => {
     execFileAsyncMock
       .mockResolvedValueOnce({ stdout: "feature/x\n", stderr: "" })
       .mockResolvedValueOnce({
-        stdout: "A  added.ts\n M modified.ts\n?? new.ts\n",
+        stdout: "A  added.ts\0 M modified.ts\0?? new.ts\0",
         stderr: "",
       });
 
@@ -55,12 +55,13 @@ describe("getGitStatus", () => {
       .mockResolvedValueOnce({
         stdout: [
           "MM both.ts",
-          "R  old.ts -> new.ts",
+          "R  new.ts",
+          "old.ts",
           " M worktree.ts",
           "A  added.ts",
           "?? untracked.ts",
           "",
-        ].join("\n"),
+        ].join("\0"),
         stderr: "",
       });
 

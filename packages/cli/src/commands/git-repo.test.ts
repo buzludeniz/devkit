@@ -50,6 +50,22 @@ describe("git helpers in a real repository", () => {
     });
   });
 
+  it("reports paths with spaces and renames without git's quoting", async () => {
+    await writeFile(join(repo, "my notes.md"), "one\n", "utf8");
+    await writeFile(join(repo, "old name.ts"), "export {};\n", "utf8");
+    git("add", ".");
+    git("commit", "-q", "-m", "feat: first");
+    await writeFile(join(repo, "my notes.md"), "two\n", "utf8");
+    git("mv", "old name.ts", "new name.ts");
+    await writeFile(join(repo, "draft file.txt"), "new\n", "utf8");
+
+    const status = await getGitStatus(repo);
+
+    expect(status.staged).toEqual(["new name.ts"]);
+    expect(status.modified).toEqual(["my notes.md"]);
+    expect(status.untracked).toEqual(["draft file.txt"]);
+  });
+
   it("lists branches in a repository with no commits yet", async () => {
     await expect(getBranches(repo)).resolves.toEqual({ current: "main", all: [] });
   });

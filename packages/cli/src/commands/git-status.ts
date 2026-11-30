@@ -15,30 +15,38 @@ export interface GitStatus {
 export async function getGitStatus(cwd: string = process.cwd()): Promise<GitStatus> {
   const [branch, { stdout: porcelainOut }] = await Promise.all([
     getCurrentBranch(cwd),
-    execFileAsync("git", ["status", "--porcelain"], { cwd }),
+    // -z keeps paths verbatim: without it git wraps paths containing spaces or
+    // special characters in quotes, and those quotes ended up in the output.
+    execFileAsync("git", ["status", "--porcelain", "-z"], { cwd }),
   ]);
 
   const staged: string[] = [];
   const modified: string[] = [];
   const untracked: string[] = [];
+  const records = porcelainOut.split("\0");
 
-  for (const line of porcelainOut.split("\n")) {
-    if (!line.trim()) continue;
-    const indexStatus = line[0];
-    const workTreeStatus = line[1];
-    let file = line.slice(3);
+  for (let index = 0; index < records.length; index += 1) {
+    const record = records[index];
+    if (record.length < 4) continue;
+    const indexStatus = record[0];
+    const workTreeStatus = record[1];
+    const file = record.slice(3);
 
     if (indexStatus === "?") {
       untracked.push(file);
       continue;
     }
 
-    if (indexStatus === "R") {
-      const renameArrow = file.indexOf(" -> ");
-      if (renameArrow !== -1) file = file.slice(renameArrow + 4);
-    }
+    // A rename or copy is followed by a second record holding the original path.
+    if (indexStatus === "R" || indexStatus === "C") index += 1;
 
-    if (indexStatus === "A" || indexStatus === "M" || indexStatus === "D" || indexStatus === "R") {
+    if (
+      indexStatus === "A" ||
+      indexStatus === "M" ||
+      indexStatus === "D" ||
+      indexStatus === "R" ||
+      indexStatus === "C"
+    ) {
       staged.push(file);
     }
     if (workTreeStatus === "M" || workTreeStatus === "D") {
