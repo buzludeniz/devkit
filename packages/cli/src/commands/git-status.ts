@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { getCurrentBranch } from "./git-branch.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -12,8 +13,8 @@ export interface GitStatus {
 }
 
 export async function getGitStatus(cwd: string = process.cwd()): Promise<GitStatus> {
-  const [{ stdout: branchOut }, { stdout: porcelainOut }] = await Promise.all([
-    execFileAsync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd }),
+  const [branch, { stdout: porcelainOut }] = await Promise.all([
+    getCurrentBranch(cwd),
     execFileAsync("git", ["status", "--porcelain"], { cwd }),
   ]);
 
@@ -47,7 +48,7 @@ export async function getGitStatus(cwd: string = process.cwd()): Promise<GitStat
 
   return {
     clean: staged.length === 0 && modified.length === 0 && untracked.length === 0,
-    branch: branchOut.trim(),
+    branch,
     staged,
     modified,
     untracked,
