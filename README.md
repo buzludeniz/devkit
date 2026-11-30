@@ -132,6 +132,7 @@ pnpm lint        # Biome
 pnpm typecheck   # tsc across packages and scripts
 pnpm test        # core, CLI and script suites
 pnpm build
+pnpm smoke:packed  # pack, install the tarballs in a temporary folder, run the CLI from there
 pnpm docs:dev    # local documentation site
 ```
 

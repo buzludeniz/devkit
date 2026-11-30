@@ -54,3 +54,36 @@ jobs:
           SMOKE_DIR="$(mktemp -d)"
           node packages/cli/dist/index.js init --name smoke-app --template node-app --dir "$SMOKE_DIR"
           node -e 'const p = require(process.argv[1]); if (p.name !== "smoke-app") { console.error(p); process.exit(1); }' "$SMOKE_DIR/package.json"
+
+  # The job above runs everything inside the workspace, where packages resolve
+  # through workspace links and git commands run in a repository with history.
+  # This one installs the packed tarballs the way users get them and runs the
+  # installed binary from fresh projects, on the oldest supported Node and the
+  # current LTS. See scripts/smoke-packed.ts.
+  packed:
+    name: Packed install smoke test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.12.x", 24]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build, pack, install the tarballs and run the installed CLI
+        run: pnpm smoke:packed
