@@ -38,7 +38,7 @@ devkit template list                           # list built-in templates
 devkit doctor                                  # verify toolchain and repository health
 devkit git status                          # parsed repository state
 devkit analyze ./src/index.ts              # decision-point complexity
-devkit api:test https://example.com/health # HTTP health check
+devkit api:test https://example.com        # HTTP health check
 devkit env:load .env --required API_URL --mask   # validate and mask environment files
 devkit docs:generate                       # collect JSDoc exports into Markdown
 devkit release:changelog                   # changelog from conventional commits
