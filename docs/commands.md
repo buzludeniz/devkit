@@ -140,7 +140,7 @@ List local branches and mark the current one.
 
 ### `devkit doctor`
 
-Check development toolchain and repository health (Node.js >= 20, pnpm, git, repository root).
+Check development toolchain and repository health (Node.js >= 22.12.0, pnpm, git, repository root).
 
 ```bash
 devkit doctor
