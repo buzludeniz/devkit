@@ -1,4 +1,5 @@
-import { isAbsolute, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Command } from "commander";
 
@@ -42,16 +43,37 @@ export function validatePlugin(value: unknown): DevKitPlugin {
 }
 
 /**
+ * Resolves a plugin package name from the project in `cwd`.
+ *
+ * A bare `import(name)` resolves from devkit's own install location, so a plugin
+ * installed in the user's project is not found when devkit is installed
+ * globally or run from a source checkout. Returns `null` when the package cannot
+ * be resolved from `cwd`, so the caller can fall back to devkit's location.
+ */
+function resolvePackageFromCwd(specifier: string, cwd: string): string | null {
+  try {
+    const requireFromCwd = createRequire(join(resolve(cwd), "noop.js"));
+    return pathToFileURL(requireFromCwd.resolve(specifier)).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Loads a plugin from a package name or a path relative to `cwd`.
  *
- * Both default exports and named exports of the plugin object are accepted.
+ * Package names are resolved from `cwd` first, then from devkit's own install
+ * location. Both default exports and named exports of the plugin object are
+ * accepted.
  */
 export async function loadPlugin(
   specifier: string,
   cwd: string = process.cwd(),
 ): Promise<DevKitPlugin> {
   const isPath = specifier.startsWith(".") || isAbsolute(specifier) || specifier.includes("\\");
-  const target = isPath ? pathToFileURL(resolve(cwd, specifier)).href : specifier;
+  const target = isPath
+    ? pathToFileURL(resolve(cwd, specifier)).href
+    : (resolvePackageFromCwd(specifier, cwd) ?? specifier);
   const module = (await import(target)) as Record<string, unknown>;
 
   return validatePlugin(module.default ?? module);

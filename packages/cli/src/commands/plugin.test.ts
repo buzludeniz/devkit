@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -72,5 +72,36 @@ describe("loadPlugin", () => {
     await plugin.activate?.({ logger, cwd: directory });
 
     expect(logger.log).toHaveBeenCalledWith("activated");
+  });
+
+  it("loads a plugin package installed in the project, not next to devkit", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "devkit-plugin-project-"));
+    created.push(directory);
+    const packageDir = join(directory, "node_modules", "devkit-plugin-fixture");
+    await mkdir(packageDir, { recursive: true });
+    await writeFile(
+      join(packageDir, "package.json"),
+      JSON.stringify({ name: "devkit-plugin-fixture", type: "module", exports: "./index.js" }),
+      "utf8",
+    );
+    await writeFile(
+      join(packageDir, "index.js"),
+      'export default { name: "fixture", description: "Installed in the project" };\n',
+      "utf8",
+    );
+
+    const plugin = await loadPlugin("devkit-plugin-fixture", directory);
+
+    expect(plugin.name).toBe("fixture");
+    expect(plugin.description).toBe("Installed in the project");
+  });
+
+  it("reports a package that cannot be found", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "devkit-plugin-project-"));
+    created.push(directory);
+
+    await expect(loadPlugin("devkit-plugin-does-not-exist", directory)).rejects.toThrow(
+      /devkit-plugin-does-not-exist/,
+    );
   });
 });
