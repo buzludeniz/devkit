@@ -1,4 +1,9 @@
-export const version = "0.1.0";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+
+/** The version of this package, read from its own package.json. */
+export const version: string = (require("../package.json") as { version: string }).version;
 
 export class CoreError extends Error {
   constructor(
